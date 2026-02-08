@@ -1,0 +1,44 @@
+async function updateTimes() {
+    const stopId = "4134";
+
+    try {
+        const res = await fetch(
+            "https://api.allorigins.win/raw?url=" +
+            encodeURIComponent("https://www.wienerlinien.at/ogd_realtime/monitor?rbl=" + stopId)
+        );
+
+        const data = await res.json();
+
+        // Prüfe, ob Monitore vorhanden sind
+        if (!data.data || !data.data.monitors || data.data.monitors.length === 0) return;
+
+        const lines = data.data.monitors[0].lines;
+        const u1 = lines.find(l => l.name === "U1");
+        if (!u1) return;
+
+        const deps = u1.departures.departure;
+
+        for (let i = 0; i < 4; i++) {
+            const dep = deps[i];
+            if (!dep) {
+                document.getElementById("t" + (i + 1)).innerText = "--:--";
+                continue;
+            }
+
+            // Nutze zuerst realTime, dann plannedTime
+            const timeString = dep.departureTime?.timeReal || dep.departureTime?.timePlanned;
+            if (!timeString) {
+                document.getElementById("t" + (i + 1)).innerText = "--:--";
+                continue;
+            }
+
+            // Zeit korrekt parsen (nur Stunden & Minuten)
+            const [hour, minute] = timeString.split(":");
+            document.getElementById("t" + (i + 1)).innerText =
+                `${hour.padStart(2, "0")}:${minute.padStart(2, "0")}`;
+        }
+
+    } catch (e) {
+        console.log("Fehler beim Laden der Abfahrten:", e);
+    }
+}
